@@ -19,7 +19,7 @@ elif [ "$MODE" = "scale" ]; then
     REPLICAS=${2:-3}
     echo "⚖️  Iniciando ambiente com Escalabilidade Horizontal (${REPLICAS} réplicas do backend + Nginx LB)..."
     docker compose up --build --scale backend="${REPLICAS}"
-elif [ "$MODE" = "official" ]; then
+elif [ "$MODE" = "oficial" ]; then
     REPLICAS=${2:-3}
     echo "🏛️  Iniciando Plataforma Oficial do InterSCity (Kong + PostgreSQL + MongoDB + RabbitMQ + Redis + Cataloguer + Collector)..."
     docker compose -f docker-compose.yml -f docker-compose.official.yml up --build --scale backend="${REPLICAS}"
