@@ -89,6 +89,14 @@ Originalmente estruturado sobre um backend monolítico, o sistema foi refatorado
 5. **Painel Web (React + TypeScript + Vite + Tailwind + Leaflet - Porta 80 / 5173):**
    - Mapa dinâmico mostrando as posições dos animais e telemetria em tempo real.
    - Comunicação 100% orientada a eventos através do canal WebSocket.
+   - Desenha a área de casa de cada pet rastreado pelo celular (verde = em casa, vermelho = fora) e as áreas de perigo (laranja; vermelho quando o pet está dentro), e exibe os alertas.
+
+6. **App Android "Localizador Pet" ([mobile/android](mobile/android/README.md)):**
+   - O celular funciona como coleira: envia o GPS para `/api/mobile/location` no servidor fixo embutido no APK, com fila offline.
+   - Na primeira abertura pede para marcar no mapa a **área de casa**. Se o pet sair, o app notifica no celular e o backend envia um `ALERT` para todos os painéis.
+   - **Áreas de perigo** (avenida, lagoa, obra...): círculos onde o pet não pode entrar. Ao entrar, mesmo fluxo de alerta (celular + painel), e o mapa do painel as desenha em laranja/vermelho.
+   - O estado dentro/fora fica no MySQL (transição atômica, um único alerta mesmo com várias réplicas) e o alerta é repassado entre as réplicas via MQTT (`pettracker/cluster/events`).
+   - Build sem Gradle, via Docker: `cd mobile/android && ./build.sh` gera `dist/LocalizadorPet.apk`.
 
 ---
 

@@ -9,6 +9,7 @@ concorrente via HTTP POST para o Data Collector da plataforma InterSCity.
 """
 
 import argparse
+import random
 import json
 import logging
 import os
@@ -139,7 +140,9 @@ def main():
             stick_ref="STICK_CENTRO_HISTORICO" if i % 2 == 0 else "STICK_CCET_UFMA",
             start_lat=lat,
             start_lon=lon,
-            interval_seconds=args.interval
+            interval_seconds=args.interval,
+            # Cada pet começa com um nível diferente (antes todos começavam em 85%)
+            initial_battery_pct=random.uniform(35.0, 100.0),
         )
         sim.start()
         simulators.append(sim)

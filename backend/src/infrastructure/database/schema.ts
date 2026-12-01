@@ -75,7 +75,56 @@ export const deviceEvents = mysqlTable("device_events", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Cerca virtual (área de casa) de um tracker. O estado dentro/fora fica no banco
+// para que todas as réplicas do backend atrás do load balancer enxerguem o mesmo valor.
+export const geofences = mysqlTable("geofences", {
+  id: int("id").primaryKey().autoincrement(),
+  trackerId: int("tracker_id")
+    .notNull()
+    .unique()
+    .references(() => trackers.id, { onDelete: "cascade" }),
+  centerLat: decimal("center_lat", { precision: 10, scale: 8 }).notNull(),
+  centerLng: decimal("center_lng", { precision: 11, scale: 8 }).notNull(),
+  radiusM: int("radius_m").notNull(),
+  isInside: boolean("is_inside"),
+  lastDistanceM: decimal("last_distance_m", { precision: 10, scale: 1 }),
+  lastTransitionAt: timestamp("last_transition_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+// Áreas de perigo: lugares onde o pet NÃO pode entrar (alerta ao entrar). Várias por tracker.
+export const dangerZones = mysqlTable("danger_zones", {
+  id: int("id").primaryKey().autoincrement(),
+  trackerId: int("tracker_id")
+    .notNull()
+    .references(() => trackers.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  centerLat: decimal("center_lat", { precision: 10, scale: 8 }).notNull(),
+  centerLng: decimal("center_lng", { precision: 11, scale: 8 }).notNull(),
+  radiusM: int("radius_m").notNull(),
+  isInside: boolean("is_inside"),
+  lastDistanceM: decimal("last_distance_m", { precision: 10, scale: 1 }),
+  lastTransitionAt: timestamp("last_transition_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
 // Relationships
+export const dangerZonesRelations = relations(dangerZones, ({ one }) => ({
+  tracker: one(trackers, {
+    fields: [dangerZones.trackerId],
+    references: [trackers.id],
+  }),
+}));
+
+export const geofencesRelations = relations(geofences, ({ one }) => ({
+  tracker: one(trackers, {
+    fields: [geofences.trackerId],
+    references: [trackers.id],
+  }),
+}));
+
 export const petsRelations = relations(pets, ({ many }) => ({
   petTrackers: many(petTrackers),
   rastreios: many(rastreios),

@@ -102,3 +102,29 @@ export interface AlertNotification {
   message: string;
   timestamp: string;
 }
+
+export interface Geofence {
+  trackerRef: string;
+  petId: number;
+  petNome: string;
+  lat: number;
+  lng: number;
+  radiusM: number;
+  isInside: boolean | null;
+  lastDistanceM: number | null;
+  updatedAt: string;
+}
+
+export interface DangerZone {
+  id: number;
+  trackerRef: string;
+  petId: number;
+  petNome: string;
+  name: string;
+  lat: number;
+  lng: number;
+  radiusM: number;
+  isInside: boolean | null;
+  lastDistanceM: number | null;
+  updatedAt: string;
+}

@@ -155,7 +155,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ pets }) => {
                       <td className="py-2.5 px-4 text-emerald-400">{item.lat.toFixed(6)}</td>
                       <td className="py-2.5 px-4 text-emerald-400">{item.lng.toFixed(6)}</td>
                       <td className="py-2.5 px-4 text-slate-300">
-                        {item.bateriaTracker ? `${item.bateriaTracker}%` : "--"}
+                        {item.bateriaTracker != null ? `${Math.round(item.bateriaTracker)}%` : "--"}
                       </td>
                       <td className="py-2.5 px-4">
                         <span

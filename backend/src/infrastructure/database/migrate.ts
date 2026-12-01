@@ -110,6 +110,40 @@ export async function runMigrations() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS \`geofences\` (
+      \`id\` INT AUTO_INCREMENT PRIMARY KEY,
+      \`tracker_id\` INT NOT NULL UNIQUE,
+      \`center_lat\` DECIMAL(10,8) NOT NULL,
+      \`center_lng\` DECIMAL(11,8) NOT NULL,
+      \`radius_m\` INT NOT NULL,
+      \`is_inside\` TINYINT(1) NULL,
+      \`last_distance_m\` DECIMAL(10,1) NULL,
+      \`last_transition_at\` TIMESTAMP NULL,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      CONSTRAINT \`fk_geofences_tracker\` FOREIGN KEY (\`tracker_id\`) REFERENCES \`trackers\` (\`id\`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS \`danger_zones\` (
+      \`id\` INT AUTO_INCREMENT PRIMARY KEY,
+      \`tracker_id\` INT NOT NULL,
+      \`name\` VARCHAR(80) NOT NULL,
+      \`center_lat\` DECIMAL(10,8) NOT NULL,
+      \`center_lng\` DECIMAL(11,8) NOT NULL,
+      \`radius_m\` INT NOT NULL,
+      \`is_inside\` TINYINT(1) NULL,
+      \`last_distance_m\` DECIMAL(10,1) NULL,
+      \`last_transition_at\` TIMESTAMP NULL,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX \`idx_danger_tracker\` (\`tracker_id\`),
+      CONSTRAINT \`fk_danger_zones_tracker\` FOREIGN KEY (\`tracker_id\`) REFERENCES \`trackers\` (\`id\`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
   await conn.end();
   console.log(`[Database] Migrations concluídas com sucesso!`);
 }

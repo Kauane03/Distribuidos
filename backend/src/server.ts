@@ -8,6 +8,7 @@ import { runMigrations } from "./infrastructure/database/migrate.js";
 import { seedDatabase } from "./infrastructure/database/seed.js";
 import { mqttService } from "./infrastructure/mqtt/index.js";
 import { wsManager } from "./infrastructure/websocket/index.js";
+import { startClusterRelay } from "./infrastructure/websocket/cluster.js";
 import { interscityService } from "./infrastructure/interscity/index.js";
 
 // Módulos
@@ -19,6 +20,7 @@ import { eventRoutes } from "./modules/events/event.routes.js";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes.js";
 import { associationRoutes } from "./modules/pets/association.routes.js";
 import { benchmarkRoutes } from "./modules/benchmark/benchmark.routes.js";
+import { mobileRoutes } from "./modules/mobile/mobile.routes.js";
 
 dotenv.config();
 
@@ -124,6 +126,7 @@ async function bootstrap() {
     await fastify.register(dashboardRoutes, { prefix: "/api" });
     await fastify.register(associationRoutes, { prefix: "/api" });
     await fastify.register(benchmarkRoutes, { prefix: "/api" });
+    await fastify.register(mobileRoutes, { prefix: "/api" });
 
     // 5. Inicialização do Banco de Dados (Migrate e Seed)
     console.log("[Bootstrap] Verificando banco de dados...");
@@ -138,6 +141,7 @@ async function bootstrap() {
 
     // 6. Conexão MQTT leve para controle
     mqttService.connect();
+    startClusterRelay();
 
     // 7. Inicialização da integração com o Middleware InterSCity
     await interscityService.initialize();

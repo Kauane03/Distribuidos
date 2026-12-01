@@ -69,6 +69,8 @@ class InterSCityService {
   private pollingTimer: NodeJS.Timeout | null = null;
   private isPolling = false;
   private lastSeenTimestamps: Map<string, number> = new Map();
+  // Trackers que já receberam o alerta de bateria fraca (evita repetir o alerta a cada leitura)
+  private lowBatteryAlerted: Set<string> = new Set();
   private petTrackerCache: Map<string, PetTrackerRelationCache> = new Map();
   private cacheLatestLocations: Map<string, LocationBroadcastPayload> = new Map();
 
@@ -397,8 +399,12 @@ class InterSCityService {
       lastSeen: new Date(timestamp).toISOString(),
     });
 
-    // 3. Alerta de bateria crítica se necessário
-    if (batPercent < 15) {
+    // 3. Alerta de bateria crítica: só na transição (abaixo de 15%), rearmando ao voltar a 20%+.
+    // Antes disparava a cada leitura: com 1500 pets descarregados eram milhares de alertas por minuto.
+    if (batPercent >= 20) {
+      this.lowBatteryAlerted.delete(trackerRef);
+    } else if (batPercent < 15 && !this.lowBatteryAlerted.has(trackerRef)) {
+      this.lowBatteryAlerted.add(trackerRef);
       wsManager.broadcast("ALERT", {
         type: "LOW_BATTERY",
         severity: "warning",

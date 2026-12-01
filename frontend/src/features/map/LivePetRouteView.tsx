@@ -310,7 +310,7 @@ export const LivePetRouteView: React.FC<LivePetRouteViewProps> = ({
                     <p className="text-slate-600 mb-2">{activePet?.raca || "Vira-lata"}</p>
                     <div className="space-y-1 border-t pt-1 font-mono text-[11px]">
                       <div>Coleira: {currentLoc?.trackerRef || "TRK"}</div>
-                      <div>Bateria: {currentLoc?.bateriaTracker}%</div>
+                      <div>Bateria: {currentLoc?.bateriaTracker != null ? `${Math.round(currentLoc.bateriaTracker)}%` : "--"}</div>
                       <div>Sinal: {currentLoc?.qualidadeSinal} ({currentLoc?.rssi})</div>
                       <div>Gateway: {currentLoc?.stickRef || "Direto"}</div>
                     </div>
@@ -401,7 +401,7 @@ export const LivePetRouteView: React.FC<LivePetRouteViewProps> = ({
                   Bateria da Coleira
                 </span>
                 <span className="font-mono font-bold text-emerald-400">
-                  {currentLoc?.bateriaTracker ? `${currentLoc.bateriaTracker}%` : "--"}
+                  {currentLoc?.bateriaTracker != null ? `${Math.round(currentLoc.bateriaTracker)}%` : "--"}
                 </span>
               </div>
               {/* Barra de progresso da bateria */}

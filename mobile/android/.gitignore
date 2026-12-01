@@ -1,0 +1,4 @@
+build/
+dist/
+# Chave de assinatura: não versionar (sem ela não dá para atualizar o app instalado)
+keystore/

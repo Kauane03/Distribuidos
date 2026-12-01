@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import type { LocationPoint, DeviceEvent, AlertNotification } from "../types";
+import type { DeviceEvent, AlertNotification } from "../types";
 
 type ListenerCallback = (data: any) => void;
 
@@ -96,8 +96,6 @@ export const wsClient = new WebSocketClient();
 
 export function useWebSocket() {
   const [connected, setConnected] = useState(wsClient.isConnected);
-  const [lastLocation, setLastLocation] = useState<LocationPoint | null>(null);
-  const [lastDeviceStatus, setLastDeviceStatus] = useState<any | null>(null);
   const [lastEvent, setLastEvent] = useState<DeviceEvent | null>(null);
   const [alerts, setAlerts] = useState<AlertNotification[]>([]);
 
@@ -109,12 +107,8 @@ export function useWebSocket() {
     wsClient.connect();
 
     const unsubConn = wsClient.on("CONNECTION_CHANGE", (d) => setConnected(d.connected));
-    const unsubLoc = wsClient.on("LOCATION_UPDATE", (data: LocationPoint) => {
-      setLastLocation(data);
-    });
-    const unsubStatus = wsClient.on("DEVICE_STATUS", (data) => {
-      setLastDeviceStatus(data);
-    });
+    // LOCATION_UPDATE e DEVICE_STATUS chegam às centenas por segundo (1500 pets virtuais):
+    // o App assina direto no wsClient e aplica em lotes, em vez de um re-render por mensagem.
     const unsubEvent = wsClient.on("DEVICE_EVENT", (data) => {
       setLastEvent({
         id: Date.now(),
@@ -135,13 +129,17 @@ export function useWebSocket() {
         message: alertData.message || "",
         timestamp: alertData.timestamp || new Date().toISOString(),
       };
-      setAlerts((prev) => [newAlert, ...prev.slice(0, 4)]);
+      setAlerts((prev) => [newAlert, ...prev.slice(0, 3)]);
+      // Avisos comuns somem sozinhos; os de perigo (pet fora de casa / em área de perigo) ficam até fechar
+      if (newAlert.severity !== "danger") {
+        window.setTimeout(() => {
+          setAlerts((prev) => prev.filter((a) => a.id !== newAlert.id));
+        }, 10000);
+      }
     });
 
     return () => {
       unsubConn();
-      unsubLoc();
-      unsubStatus();
       unsubEvent();
       unsubAlert();
     };
@@ -149,8 +147,6 @@ export function useWebSocket() {
 
   return {
     connected,
-    lastLocation,
-    lastDeviceStatus,
     lastEvent,
     alerts,
     dismissAlert,

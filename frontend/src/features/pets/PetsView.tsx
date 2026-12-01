@@ -332,7 +332,7 @@ export const PetsView: React.FC<PetsViewProps> = ({
                   <option value="">Nenhum dispositivo agora</option>
                   {availableTrackers.map((trk) => (
                     <option key={trk.id} value={trk.id}>
-                      {trk.trackerRef} ({trk.bateria ? `${trk.bateria}%` : "bateria n/d"})
+                      {trk.trackerRef} ({trk.bateria != null ? `${Math.round(trk.bateria)}%` : "bateria n/d"})
                     </option>
                   ))}
                 </select>
@@ -415,7 +415,7 @@ export const PetsView: React.FC<PetsViewProps> = ({
                   )}
                   {availableTrackers.map((trk) => (
                     <option key={trk.id} value={trk.id}>
-                      {trk.trackerRef} ({trk.bateria ? `${trk.bateria}%` : "bateria n/d"})
+                      {trk.trackerRef} ({trk.bateria != null ? `${Math.round(trk.bateria)}%` : "bateria n/d"})
                     </option>
                   ))}
                 </select>

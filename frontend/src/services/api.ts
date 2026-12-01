@@ -5,6 +5,8 @@ import type {
   LocationPoint,
   DeviceEvent,
   DashboardStats,
+  Geofence,
+  DangerZone,
 } from "../types";
 
 const BASE_URL = "/api";
@@ -79,6 +81,11 @@ export const api = {
     if (params?.limit) query.append("limit", String(params.limit));
     return request<LocationPoint[]>(`/locations/history?${query.toString()}`);
   },
+
+  // Cercas virtuais (casa) cadastradas pelo app Localizador Pet
+  getGeofences: () => request<Geofence[]>("/geofences"),
+  // Áreas de perigo (onde o pet não pode entrar)
+  getDangerZones: () => request<DangerZone[]>("/danger-zones"),
 
   // Eventos MQTT e Logs
   getEvents: (limit = 100, deviceRef?: string) => {

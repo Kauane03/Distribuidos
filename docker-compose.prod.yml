@@ -1,0 +1,31 @@
+# Override de producao: so o frontend e publicado (8080); demais servicos ficam na rede interna.
+name: pet-tracker
+services:
+  mysql:
+    ports: !reset []
+    mem_limit: 900m
+    cpus: 1.0
+  mosquitto:
+    ports: !reset []
+    mem_limit: 128m
+  interscity:
+    ports: !reset []
+    mem_limit: 256m
+    cpus: 0.5
+  backend:
+    mem_limit: 384m
+    cpus: 0.5
+  loadbalancer:
+    ports: !reset []
+    mem_limit: 128m
+  frontend:
+    ports: !override
+      - "8080:80"
+    mem_limit: 128m
+    volumes:
+      - ./infrastructure/nginx/frontend.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      # APK do app Localizador Pet para download direto no celular (http://<servidor>:8080/LocalizadorPet.apk)
+      - ./frontend/public/LocalizadorPet.apk:/usr/share/nginx/html/LocalizadorPet.apk:ro
+  simulators:
+    mem_limit: 256m
+    cpus: 0.5

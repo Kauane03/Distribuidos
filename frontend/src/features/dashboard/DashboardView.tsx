@@ -209,7 +209,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             (loc.bateriaTracker ?? 100) < 20 ? "text-rose-400 animate-pulse" : "text-emerald-400"
                           }`}
                         />
-                        <span>{loc.bateriaTracker ? `${loc.bateriaTracker}%` : "--"}</span>
+                        <span>{loc.bateriaTracker != null ? `${Math.round(loc.bateriaTracker)}%` : "--"}</span>
                       </div>
 
                       {/* Sinal RSSI */}

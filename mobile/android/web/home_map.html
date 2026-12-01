@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mapa</title>
+<!-- O build.sh troca os marcadores abaixo pelo Leaflet 1.9.4 (vendor/leaflet) para funcionar sem CDN -->
+<style>/*LEAFLET_CSS*/</style>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, Roboto, sans-serif; background: #f4f1fb; }
+  #map { position: absolute; inset: 0; }
+  :root { --accent: #7c3aed; --accent-dark: #4c1d95; --accent-soft: #ede9fe; }
+  body.danger { --accent: #ea580c; --accent-dark: #9a3412; --accent-soft: #ffedd5; }
+  .top {
+    position: absolute; z-index: 1000; top: 12px; left: 12px; right: 12px;
+    background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 4px 16px rgba(30, 10, 60, .18);
+  }
+  .top h1 { margin: 0 0 4px; font-size: 17px; color: var(--accent-dark); }
+  .top p { margin: 0; font-size: 13px; color: #555; line-height: 1.35; }
+  .bottom {
+    position: absolute; z-index: 1000; bottom: 0; left: 0; right: 0;
+    background: #fff; border-radius: 18px 18px 0 0; padding: 14px 16px 18px; box-shadow: 0 -4px 16px rgba(30, 10, 60, .15);
+  }
+  .name { display: none; margin-bottom: 10px; }
+  body.danger .name { display: block; }
+  .name input {
+    width: 100%; font-size: 16px; padding: 11px 12px; border: 2px solid var(--accent-soft); border-radius: 10px; outline: none;
+  }
+  .name input:focus { border-color: var(--accent); }
+  .row { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: #333; }
+  .row b { color: var(--accent-dark); font-size: 16px; }
+  input[type=range] { width: 100%; margin: 10px 0 4px; accent-color: var(--accent); height: 28px; }
+  .hint { font-size: 12px; color: #777; min-height: 16px; }
+  .hint.error { color: #dc2626; font-weight: 600; }
+  .buttons { display: flex; gap: 8px; margin-top: 12px; }
+  button {
+    flex: 1; border: 0; border-radius: 12px; padding: 13px 8px; font-size: 14px; font-weight: 600;
+    background: var(--accent-soft); color: var(--accent-dark);
+  }
+  button.primary { background: var(--accent); color: #fff; flex: 1.4; }
+  button:disabled { opacity: .5; }
+  .pin {
+    width: 34px; height: 34px; border-radius: 50% 50% 50% 0; background: var(--accent); transform: rotate(-45deg);
+    border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35);
+  }
+  .pin span { display: block; transform: rotate(45deg); text-align: center; line-height: 28px; font-size: 16px; }
+  .me-dot { width: 16px; height: 16px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(37,99,235,.35); }
+  .ctx-label { background: rgba(255,255,255,.9); border: 0; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 600; box-shadow: none; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="top">
+  <h1 id="title"></h1>
+  <p id="subtitle"></p>
+</div>
+
+<div class="bottom">
+  <div class="name"><input id="name" maxlength="80" placeholder="Nome da área (ex.: Avenida, Lagoa, Obra)"></div>
+  <div class="row"><span id="radiusText">Raio</span><b id="radiusLabel"></b></div>
+  <input id="radius" type="range" step="5">
+  <div class="hint" id="hint"></div>
+  <div class="buttons">
+    <button id="btnCancel">Cancelar</button>
+    <button id="btnMe">📍 Minha posição</button>
+    <button id="btnSave" class="primary">Salvar</button>
+  </div>
+</div>
+
+<script>/*LEAFLET_JS*/</script>
+<script>
+  var bridge = window.Android;
+  var init = { mode: "home", petName: "seu pet", radius: 100, minRadius: 20, maxRadius: 1000, dangerZones: [] };
+  try { init = Object.assign(init, JSON.parse(bridge.getInitial())); } catch (e) {}
+
+  var danger = init.mode === "danger";
+  var accent = danger ? "#ea580c" : "#7c3aed";
+  if (danger) document.body.classList.add("danger");
+
+  var texts = danger ? {
+    title: (init.editing ? "Editar área de perigo" : "Nova área de perigo"),
+    subtitle: "Marque um lugar onde " + init.petName + " NÃO pode ir (avenida, lagoa, obra...). Se ele entrar nesta área, você recebe um aviso.",
+    radius: "Raio da área de perigo",
+    save: "Salvar área",
+    icon: "⚠️"
+  } : {
+    title: "Onde é a casa de " + init.petName + "?",
+    subtitle: "Toque no mapa ou arraste o pino até o centro da sua casa e ajuste o raio para cobrir o quintal. Se o pet sair dessa área, você recebe um aviso.",
+    radius: "Raio da área de casa",
+    save: "Salvar casa",
+    icon: "🏠"
+  };
+  document.getElementById("title").textContent = texts.title;
+  document.getElementById("subtitle").textContent = texts.subtitle;
+  document.getElementById("radiusText").textContent = texts.radius;
+  document.getElementById("btnSave").textContent = texts.save;
+  document.getElementById("name").value = init.name || "";
+
+  var start = (init.lat !== undefined) ? L.latLng(init.lat, init.lng)
+            : (init.myLat !== undefined) ? L.latLng(init.myLat, init.myLng)
+            : L.latLng(-2.5300, -44.2600);
+  var center = start;
+  var radius = init.radius;
+  var hasPosition = init.lat !== undefined || init.myLat !== undefined;
+
+  var map = L.map("map", { zoomControl: false }).setView(center, hasPosition ? 17 : 13);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
+
+  // Contexto (não editável): casa em verde, outras áreas de perigo em laranja
+  function contextCircle(lat, lng, r, color, label) {
+    L.circle([lat, lng], { radius: r, color: color, weight: 1.5, dashArray: "5,5", fillColor: color, fillOpacity: 0.08, interactive: false })
+      .bindTooltip(label, { permanent: true, direction: "center", className: "ctx-label" })
+      .addTo(map);
+  }
+  if (danger && init.home) contextCircle(init.home.lat, init.home.lng, init.home.radius, "#059669", "🏠 Casa");
+  (init.dangerZones || []).forEach(function (z) { contextCircle(z.lat, z.lng, z.radiusM, "#ea580c", "⚠️ " + z.name); });
+
+  var pin = L.marker(center, {
+    draggable: true,
+    icon: L.divIcon({ className: "", html: '<div class="pin"><span>' + texts.icon + '</span></div>', iconSize: [34, 34], iconAnchor: [17, 34] })
+  }).addTo(map);
+  var circle = L.circle(center, { radius: radius, color: accent, weight: 2, fillColor: accent, fillOpacity: danger ? 0.22 : 0.15 }).addTo(map);
+  var meMarker = null;
+
+  var slider = document.getElementById("radius");
+  slider.min = init.minRadius;
+  slider.max = init.maxRadius;
+  slider.value = radius;
+
+  function setCenter(latlng) { center = latlng; pin.setLatLng(latlng); circle.setLatLng(latlng); }
+  function setRadius(r) {
+    radius = Math.round(r);
+    circle.setRadius(radius);
+    document.getElementById("radiusLabel").textContent = radius + " m";
+  }
+  function hint(text, isError) {
+    var h = document.getElementById("hint");
+    h.textContent = text || "";
+    h.className = "hint" + (isError ? " error" : "");
+  }
+
+  setRadius(radius);
+  if (!init.editing && init.myLat === undefined) {
+    hint("Buscando sua posição...");
+    bridge.requestMyLocation();
+  } else if (!init.editing) {
+    hint(danger ? "Arraste o pino até o lugar perigoso." : "Pino colocado na sua posição atual. Ajuste se precisar.");
+  }
+
+  map.on("click", function (e) { setCenter(e.latlng); hint(""); });
+  pin.on("drag", function (e) { circle.setLatLng(e.target.getLatLng()); });
+  pin.on("dragend", function (e) { center = e.target.getLatLng(); });
+  slider.addEventListener("input", function () { setRadius(Number(slider.value)); });
+
+  document.getElementById("btnMe").addEventListener("click", function () {
+    hint("Buscando sua posição...");
+    bridge.requestMyLocation();
+  });
+  document.getElementById("btnCancel").addEventListener("click", function () { bridge.cancel(); });
+  document.getElementById("btnSave").addEventListener("click", function () {
+    var name = document.getElementById("name").value;
+    if (danger && !name.trim()) { hint("Dê um nome para a área (ex.: Avenida, Lagoa).", true); return; }
+    if (danger) { this.disabled = true; hint("Salvando no servidor..."); }
+    bridge.save(center.lat, center.lng, radius, name);
+  });
+
+  // Chamados pelo app (ZoneMapActivity)
+  window.onMyLocation = function (lat, lng, accuracy) {
+    var p = L.latLng(lat, lng);
+    if (!meMarker) {
+      meMarker = L.marker(p, { interactive: false, icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(map);
+    } else {
+      meMarker.setLatLng(p);
+    }
+    setCenter(p);
+    map.setView(p, 18);
+    hint("Sua posição (precisão de ~" + Math.round(accuracy) + " m). Ajuste o pino se precisar.");
+  };
+  window.onMyLocationError = function (message) { hint(message, true); };
+  window.onSaveError = function (message) {
+    document.getElementById("btnSave").disabled = false;
+    hint(message, true);
+  };
+</script>
+</body>
+</html>

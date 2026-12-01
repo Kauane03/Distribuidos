@@ -17,17 +17,22 @@ import { wsManager } from "../../infrastructure/websocket/index.js";
 import { interscityService } from "../../infrastructure/interscity/index.js";
 
 import { getSaoLuisCoordinates } from "../../infrastructure/database/seed.js";
+import { getMobileLatestLocations } from "../mobile/mobile.controller.js";
 
 export async function getLatestLocations() {
+  // Celulares rodando o app (coleira real) aparecem sempre primeiro no mapa
+  const mobileLocations = await getMobileLatestLocations().catch(() => []);
+  const mobilePetIds = new Set(mobileLocations.map((l) => l.petId));
+
   // 1. Alta performance: Retorna o cache em memória com os 1.500 pets atualizados em tempo real (< 2ms)
   const interscityLocations = interscityService.getLatestLocations();
   if (interscityLocations.length >= 100) {
-    return interscityLocations;
+    return [...mobileLocations, ...interscityLocations.filter((l) => !mobilePetIds.has(l.petId))];
   }
 
   // 2. Fallback resiliente: Busca os pets cadastrados e mapeia coordenadas de São Luís
   const allPets = await db.select().from(pets).where(eq(pets.status, true));
-  return allPets.map((p) => {
+  const fallback = allPets.filter((p) => !mobilePetIds.has(p.id)).map((p) => {
     const coords = getSaoLuisCoordinates(p.id);
     return {
       id: p.id,
@@ -49,6 +54,7 @@ export async function getLatestLocations() {
       isMoving: true,
     };
   });
+  return [...mobileLocations, ...fallback];
 }
 
 export async function getLocationHistory(options: {

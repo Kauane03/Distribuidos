@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone monocromático da barra de status (pegada) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,12.5c-2.6,0 -5.2,2.7 -5.2,5c0,1.5 1.1,2.3 2.4,2.3c1.1,0 1.9,-0.6 2.8,-0.6s1.7,0.6 2.8,0.6c1.3,0 2.4,-0.8 2.4,-2.3c0,-2.3 -2.6,-5 -5.2,-5z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M5,9.5a2,2.4 0,1 0,4 0a2,2.4 0,1 0,-4 0z M8,5.8a2,2.4 0,1 0,4 0a2,2.4 0,1 0,-4 0z M12,5.8a2,2.4 0,1 0,4 0a2,2.4 0,1 0,-4 0z M15,9.5a2,2.4 0,1 0,4 0a2,2.4 0,1 0,-4 0z" />
+</vector>
